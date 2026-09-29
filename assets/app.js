@@ -27,19 +27,64 @@ let filesToUpload = [];
 let fotosCargadas = []; // [{url, autor, nombreArchivo}]
 let indiceActual = 0;
 
-// 3. SELECCIÓN DE ARCHIVOS
+// 3. SELECCIÓN Y VISTA PREVIA DE ARCHIVOS CON OPCIÓN DE QUITAR
 fileInput.addEventListener('change', (event) => {
-    filesToUpload = Array.from(event.target.files);
-
-    if (filesToUpload.length > 0) {
-        selectedFilesText.textContent = `${filesToUpload.length} foto(s) seleccionada(s).`;
-        uploadBtn.style.display = 'inline-flex';
-    } else {
-        selectedFilesText.textContent = '';
-        uploadBtn.style.display = 'none';
-    }
+    const nuevosArchivos = Array.from(event.target.files);
+    // Acumula la nueva selección con las fotos ya seleccionadas
+    filesToUpload = filesToUpload.concat(nuevosArchivos);
+    // Limpia el input para permitir re-seleccionar archivos
+    fileInput.value = '';
+    actualizarVistaPrevia();
 });
 
+function actualizarVistaPrevia() {
+    selectedFilesText.innerHTML = '';
+
+    if (filesToUpload.length === 0) {
+        uploadBtn.style.display = 'none';
+        return;
+    }
+
+    uploadBtn.style.display = 'inline-flex';
+
+    const infoText = document.createElement('p');
+    infoText.style.marginBottom = '10px';
+    infoText.style.fontWeight = 'bold';
+    infoText.style.color = 'var(--text)';
+    infoText.textContent = `${filesToUpload.length} foto(s) lista(s) para subir:`;
+    selectedFilesText.appendChild(infoText);
+
+    const previewContainer = document.createElement('div');
+    previewContainer.className = 'preview-list';
+
+    filesToUpload.forEach((file, index) => {
+        const item = document.createElement('div');
+        item.className = 'preview-item';
+
+        const objectUrl = URL.createObjectURL(file);
+        const img = document.createElement('img');
+        img.src = objectUrl;
+        img.alt = file.name;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'remove-photo-btn';
+        removeBtn.innerHTML = '✕';
+        removeBtn.type = 'button';
+        removeBtn.title = 'Quitar foto';
+        removeBtn.onclick = (e) => {
+            e.stopPropagation();
+            URL.revokeObjectURL(objectUrl);
+            filesToUpload.splice(index, 1);
+            actualizarVistaPrevia();
+        };
+
+        item.appendChild(img);
+        item.appendChild(removeBtn);
+        previewContainer.appendChild(item);
+    });
+
+    selectedFilesText.appendChild(previewContainer);
+}
 // 4. FUNCIÓN PARA MOSTRAR LAS FOTOS
 async function loadImages() {
     galleryContainer.innerHTML = '<p style="grid-column: 1 / -1; text-align: center;">Cargando recuerdos...</p>'
@@ -141,7 +186,7 @@ uploadBtn.addEventListener('click', async () => {
 
     fileInput.value = '';
     filesToUpload = [];
-    selectedFilesText.textContent = '';
+    selectedFilesText.innerHTML = '';
     uploadBtn.style.display = 'none';
     uploadBtn.disabled = false;
     uploaderNameInput.value = '';
